@@ -1,0 +1,14 @@
+.DS_Store
+build/
+DerivedData/
+.swiftpm/
+
+# xcuserdata anywhere, not just at the root. The leading `**/` matters:
+# `*.xcodeproj/xcuserdata/` is anchored by its slash and misses the nested
+# `Demo.xcodeproj/project.xcworkspace/xcuserdata/` that Xcode actually creates.
+**/xcuserdata/
+*.xcuserstate
+
+# Package.resolved is deliberately NOT ignored. For an application it pins the
+# exact resolved version of every dependency, which is the whole point of
+# pinning the package reference to a release in the first place.
