@@ -50,7 +50,7 @@ To run every scenario headlessly and capture the screenshots yourself: `scripts/
 
 ## Verification
 
-__VERIFICATION__
+INTERIM: the v1.0.0 Simulator and CI results are added here from the logs once CI has run on this commit.
 
 ## License
 
