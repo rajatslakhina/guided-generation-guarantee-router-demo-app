@@ -30,8 +30,8 @@ let tripSchema = GuidedSchema(
     relaxed: #"{"type":"object","required":["title","nights","budgetUSD"],"properties":{"title":{"type":"string"},"nights":{"type":"integer"},"budgetUSD":{"type":["integer","null"]}}}"#)
 
 // MARK: - Scripted providers (hand-written sample responses, no network)
-// Prices are illustrative ($3 / $15 per million input / output tokens), used only for the
-// waste estimate.
+// Prices are illustrative ($3 / $15 per million input / output tokens for the two Claude
+// providers, $1 / $4 for prompt-only-json), used only for the waste estimate.
 
 /// The demo's providers. Every response is a hand-written sample shaped like a case Claude's and
 /// Apple's docs describe; nothing here calls a real model.
@@ -111,7 +111,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         case .fenced: "A provider that is only prompted for JSON (no enforced output) wraps good JSON in a Markdown code fence. The router strips the fence and says so."
         case .invariant: "Claude returns JSON that matches the schema but has 0 nights. The domain check rejects it; the on-device model answers."
         case .privacy: "This feature keeps prompts on the device (the default policy), so Claude is skipped before any call."
-        case .budget: "Claude's schema miss is billed 2,014 tokens (a pasted itinerary made the prompt longer than the 420-token estimate), so the next attempt's 1,444-token reservation no longer fits the 986 tokens left of the 3,000-token budget. The app shows its manual form."
+        case .budget: "The feature allows 2,500 tokens. Claude's schema miss is charged its 1,444-token reservation (the 420-token input estimate plus the 1,024-token output cap), so the next attempt's 1,444-token reservation does not fit the 1,056 tokens left. The app shows its manual form."
         }
     }
 
@@ -140,7 +140,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             return [ScriptedProvider(DemoProviders.claude, [.text(Self.good, .endTurn, input: 420, output: 41)]), device]
         case .budget:
             return [
-                ScriptedProvider(DemoProviders.claude, [.text(Self.cut, .schemaEnforcementFailed, input: 2_000, output: 14)]),
+                ScriptedProvider(DemoProviders.claude, [.text(Self.cut, .schemaEnforcementFailed, input: 420, output: 14)]),
                 ScriptedProvider(DemoProviders.bedrock, [.text(Self.good, .endTurn, input: 420, output: 41)]),
             ]
         }
@@ -162,7 +162,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
             return FeaturePolicy(name: "trip-summary", providerOrder: ["claude-sonnet-5-6", "on-device"])
         case .budget:
             return FeaturePolicy(name: "trip-summary", providerOrder: ["claude-sonnet-5-6", "bedrock-claude"],
-                                 allowedPrivacy: cloud, maxAttempts: 3, tokenBudget: 3_000,
+                                 allowedPrivacy: cloud, maxAttempts: 3, tokenBudget: 2_500,
                                  maxOutputTokens: 1_024, estimatedInputTokens: 420)
         }
     }

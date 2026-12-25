@@ -20,13 +20,13 @@ On 21 December 2026 Anthropic's changelog said Claude Opus 5.6 and Sonnet 5.6 us
 | Code fence | A provider only prompted for JSON (no enforced output) wraps good JSON in a Markdown code fence | Strips the fence: `REPAIRED` (`strippedCodeFence`) |
 | Wrong value | Claude returns schema-valid JSON with 0 nights | Domain check rejects it; the on-device model answers: `VALID` |
 | Privacy | (never called) | The feature keeps prompts on the device (the default policy), so Claude is skipped before any call: `VALID` from on-device |
-| Budget | Claude's schema miss is billed 2,014 tokens (a pasted itinerary made the prompt longer than the 420-token estimate) | The next attempt's 1,444-token reservation no longer fits the 986 tokens left of the 3,000-token budget: `FALLBACK` to the manual form |
+| Budget | Claude's schema miss (434 tokens reported) is charged its 1,444-token reservation against a 2,500-token budget | The next attempt's 1,444-token reservation does not fit the 1,056 tokens left: `FALLBACK` to the manual form |
 
 <p>
 <img src="Demo/Screenshots/bedrock400.png" width="200" alt="Bedrock 400 scenario: VALID from on-device after bedrock-claude's schema miss, 0 tokens reported">
 <img src="Demo/Screenshots/invariant.png" width="200" alt="Wrong value scenario: VALID from on-device after claude-sonnet-5-6 returned nights < 1">
 <img src="Demo/Screenshots/privacy.png" width="200" alt="Privacy scenario: VALID from on-device; claude-sonnet-5-6 skipped because thirdPartyCloud is not allowed">
-<img src="Demo/Screenshots/budget.png" width="200" alt="Budget scenario: FALLBACK to the manual form, budget too small for the next attempt; bedrock-claude skipped, needs 1,444 tokens, 986 tokens left">
+<img src="Demo/Screenshots/budget.png" width="200" alt="Budget scenario: FALLBACK to the manual form, budget too small for the next attempt; bedrock-claude skipped, needs 1,444 tokens, 1,056 tokens left">
 </p>
 
 All eight captures (seven scenarios plus the schema-miss scenario routed twice) are in [`Demo/Screenshots`](Demo/Screenshots).
@@ -44,7 +44,7 @@ To run every scenario headlessly and capture the screenshots yourself: `scripts/
 
 ## How it is built
 
-- `Demo/DemoApp.swift` is the whole app. It owns the value type (`TripSummary` with its invariants), both JSON Schemas, the provider manifests (sample token counts assume a system prompt, the JSON Schema and trip details, about 420 input tokens; illustrative prices of $3 / $15 per million input / output tokens, used only for the waste estimate), the scripted providers, and one `FeaturePolicy` per scenario. Those are the parts a real app writes; the library supplies the routing.
+- `Demo/DemoApp.swift` is the whole app. It owns the value type (`TripSummary` with its invariants), both JSON Schemas, the provider manifests (sample token counts assume a system prompt, the JSON Schema and trip details, about 420 input tokens; illustrative prices of $3 / $15 per million input / output tokens for the two Claude providers and $1 / $4 for `prompt-only-json`, used only for the waste estimate), the scripted providers, and one `FeaturePolicy` per scenario. Those are the parts a real app writes; the library supplies the routing.
 - The package is a remote Swift Package reference to the library's GitHub URL, pinned to a release, with `Package.resolved` committed.
 - CI (`.github/workflows/ci.yml`) selects Xcode 16.4 on a `macos-15` runner, resolves the package from GitHub using only the committed `Package.resolved`, and builds for `generic/platform=iOS Simulator`. It does not launch a simulator.
 
