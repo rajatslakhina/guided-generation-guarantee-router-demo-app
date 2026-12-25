@@ -13,6 +13,10 @@
 #                local package            (default: ../guided-generation-guarantee-router next to the demo)
 # Note: it deletes and recreates `build/` in the demo directory.
 set -euo pipefail
+# The commit a tag points at: the peeled line for an annotated tag, the tag line for a lightweight one.
+tag_commit() {
+  git ls-remote "$1" "refs/tags/$2" "refs/tags/$2^{}" | awk -v t="refs/tags/$2" '$2==t"^{}"{p=$1} $2==t{l=$1} END{print (p!="" ? p : l)}'
+}
 [ $# -eq 2 ] || { echo "usage: $0 <demo dir> <out dir>"; exit 2; }
 DEMO="$1"
 # Absolute, so the paths still work after the `cd` below.
@@ -48,7 +52,7 @@ if [ "$MODE" = remote ]; then
   python3 -c 'import json,sys; [print("resolved:", p["identity"], p["location"], p["state"]) for p in json.load(open(sys.argv[1]))["pins"]]' "$RESOLVED"
   VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["version"])' "$RESOLVED")
   REVISION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["revision"])' "$RESOLVED")
-  TAG_COMMIT=$(git ls-remote https://github.com/rajatslakhina/guided-generation-guarantee-router.git "refs/tags/v$VERSION^{}" | cut -f1)
+  TAG_COMMIT=$(tag_commit https://github.com/rajatslakhina/guided-generation-guarantee-router.git "v$VERSION")
   echo "tag v$VERSION on GitHub points at: $TAG_COMMIT"
   [ "$TAG_COMMIT" = "$REVISION" ] || { echo "FAIL: the tag does not point at the resolved revision $REVISION"; exit 1; }
   echo "git status after the build (empty = the committed pin was not rewritten):"; git status --short

@@ -360,10 +360,13 @@ struct ResultCard: View {
                     }
                 }
             }
-            ForEach(Array(result.report.skipped.enumerated()), id: \.offset) { _, skip in
-                HStack(alignment: .top) {
-                    Image(systemName: "forward.circle").foregroundStyle(.secondary)
-                    Text("skipped \(skip.provider.rawValue): \(AttemptText.describe(skip.reason))").font(.caption)
+            if !result.report.skipped.isEmpty {
+                Text("Not called").font(.caption.bold()).foregroundStyle(.secondary)
+                ForEach(Array(result.report.skipped.enumerated()), id: \.offset) { _, skip in
+                    HStack(alignment: .top) {
+                        Image(systemName: "forward.circle").foregroundStyle(.secondary)
+                        Text("\(skip.provider.rawValue): \(AttemptText.describe(skip.reason))").font(.caption)
+                    }
                 }
             }
             Text("Wasted this request: \(AttemptText.count(result.report.wastedTokens, "token"))").font(.caption.bold())

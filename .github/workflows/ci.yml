@@ -56,7 +56,8 @@ jobs:
           RESOLVED=Demo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["version"])' "$RESOLVED")
           REVISION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["revision"])' "$RESOLVED")
-          TAG_COMMIT=$(git ls-remote https://github.com/rajatslakhina/guided-generation-guarantee-router.git "refs/tags/v$VERSION^{}" | cut -f1)
+          # Peeled line for an annotated tag, the tag line for a lightweight one.
+          TAG_COMMIT=$(git ls-remote https://github.com/rajatslakhina/guided-generation-guarantee-router.git "refs/tags/v$VERSION" "refs/tags/v$VERSION^{}" | awk -v t="refs/tags/v$VERSION" '$2==t"^{}"{p=$1} $2==t{l=$1} END{print (p!="" ? p : l)}')
           echo "v$VERSION -> $TAG_COMMIT, resolved $REVISION"
           test "$TAG_COMMIT" = "$REVISION"
       - name: Keep the logs
