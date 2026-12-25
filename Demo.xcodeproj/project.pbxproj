@@ -108,7 +108,7 @@
 			);
 			mainGroup = B6A100000000000000000002;
 			packageReferences = (
-				B6A100000000000000000013 /* XCLocalSwiftPackageReference "../guided-generation-guarantee-router" */,
+				B6A100000000000000000013 /* XCRemoteSwiftPackageReference "guided-generation-guarantee-router" */,
 			);
 			productRefGroup = B6A100000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -260,17 +260,21 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		B6A100000000000000000013 /* XCLocalSwiftPackageReference "../guided-generation-guarantee-router" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = "../guided-generation-guarantee-router";
+/* Begin XCRemoteSwiftPackageReference section */
+		B6A100000000000000000013 /* XCRemoteSwiftPackageReference "guided-generation-guarantee-router" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rajatslakhina/guided-generation-guarantee-router.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
 		};
-/* End XCLocalSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		B6A100000000000000000014 /* GuaranteeRouter */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B6A100000000000000000013 /* XCLocalSwiftPackageReference "../guided-generation-guarantee-router" */;
+			package = B6A100000000000000000013 /* XCRemoteSwiftPackageReference "guided-generation-guarantee-router" */;
 			productName = GuaranteeRouter;
 		};
 /* End XCSwiftPackageProductDependency section */

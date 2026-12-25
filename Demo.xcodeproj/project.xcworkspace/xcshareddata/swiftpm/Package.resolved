@@ -1,0 +1,15 @@
+{
+  "originHash" : "c70a022f6061b29b933dea9de277bc9c168411b2ffcc44dbcbb2c88aa8c3afef",
+  "pins" : [
+    {
+      "identity" : "guided-generation-guarantee-router",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rajatslakhina/guided-generation-guarantee-router.git",
+      "state" : {
+        "revision" : "b0b51cb3640ee633784ff0b94d88feb93524afba",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
