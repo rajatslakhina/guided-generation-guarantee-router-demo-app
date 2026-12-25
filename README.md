@@ -50,7 +50,10 @@ To run every scenario headlessly and capture the screenshots yourself: `scripts/
 
 ## Verification
 
-INTERIM: the v1.0.0 Simulator and CI results are added here from the logs once CI has run on this commit.
+- **Simulator**: `scripts/run-sim.sh` built the app with Xcode 27.3 against GuaranteeRouter v1.0.0 resolved from GitHub (the committed `Package.resolved`, revision `b0b51cb`, which the v1.0.0 tag points at), then launched it once per scenario, plus a second route of the schema-miss scenario, on a fresh simulator: 8 launches, each still running when its screenshot was taken. The eight screenshots in `Demo/Screenshots` are byte-identical to that run's captures (the run built demo commit `fc1ae35`; the screenshots were committed after it). The script drives launch arguments; it did not tap the picker or the button.
+- **CI** on commit `20b34bd` ([run](https://github.com/rajatslakhina/guided-generation-guarantee-router-demo-app/actions/runs/51777394581)): resolves the package from GitHub using only the committed `Package.resolved`, builds for `generic/platform=iOS Simulator` with Xcode 16.4, and checks that the pin was not rewritten and that the tag points at the resolved revision. It does not launch a simulator.
+  - Resolve the pinned package from GitHub and build for iOS Simulator: success
+- **Not run**: no real model; every provider response is a hand-written sample.
 
 ## License
 
