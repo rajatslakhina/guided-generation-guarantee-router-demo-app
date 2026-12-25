@@ -4,8 +4,9 @@ import SwiftUI
 
 // MARK: - The value the app asks a model for
 
-/// A trip summary. `budgetUSD` is required by the strict schema and nullable in the relaxed one,
-/// so a model that cannot know it says "unknown" instead of inventing a number.
+/// A trip summary. `budgetUSD` is required in both schemas, an integer in the strict one and an
+/// integer or `null` in the relaxed one, so a model that cannot know it says "unknown" instead
+/// of inventing a number.
 struct TripSummary: GuidedValue, Equatable {
     var title: String
     var nights: Int
@@ -26,9 +27,11 @@ struct TripSummary: GuidedValue, Equatable {
 let tripSchema = GuidedSchema(
     name: "TripSummary",
     strict: #"{"type":"object","required":["title","nights","budgetUSD"],"properties":{"title":{"type":"string"},"nights":{"type":"integer"},"budgetUSD":{"type":"integer"}}}"#,
-    relaxed: #"{"type":"object","required":["title","nights"],"properties":{"title":{"type":"string"},"nights":{"type":"integer"},"budgetUSD":{"type":["integer","null"]}}}"#)
+    relaxed: #"{"type":"object","required":["title","nights","budgetUSD"],"properties":{"title":{"type":"string"},"nights":{"type":"integer"},"budgetUSD":{"type":["integer","null"]}}}"#)
 
 // MARK: - Scripted providers (hand-written sample responses, no network)
+// Prices are illustrative ($3 / $15 per million input / output tokens), used only for the
+// waste estimate.
 
 /// The demo's providers. Every response is a hand-written sample shaped like a case Claude's and
 /// Apple's docs describe; nothing here calls a real model.
@@ -98,8 +101,8 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     var explanation: String {
         switch self {
         case .clean: "Claude returns JSON that matches the strict schema."
-        case .schemaMiss: "Claude answers HTTP 200 with stop_reason schema_enforcement_failed and cut-off JSON. The router asks again with the relaxed schema; the budget comes back null, shown as unknown."
-        case .bedrock400: "Bedrock refuses with HTTP 400 when it cannot match the schema. Same schema miss to the router; it moves to the on-device model."
+        case .schemaMiss: "In what Anthropic calls rare cases, Claude answers HTTP 200 with stop_reason schema_enforcement_failed and cut-off JSON. The router asks again with the relaxed schema; the budget comes back null, shown as unknown."
+        case .bedrock400: "On Bedrock, a request that cannot match the schema returns HTTP 400 (for now, per Anthropic's changelog). Same schema miss to the router; it moves to the on-device model. The sample reports no usage for the 400."
         case .fenced: "Claude wraps good JSON in a Markdown code fence. The router strips the fence and says so."
         case .invariant: "Claude returns JSON that matches the schema but has 0 nights. The domain check rejects it; the on-device model answers."
         case .privacy: "This feature keeps prompts on the device (the default policy), so Claude is skipped before any call."
@@ -121,7 +124,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
                 .text(#"{"title":"Lisbon long weekend","nights":3,"budgetUSD":null}"#, .endTurn, input: 430, output: 36),
             ]), device]
         case .bedrock400:
-            return [ScriptedProvider(DemoProviders.bedrock, [.schema400(input: 420)]), device]
+            return [ScriptedProvider(DemoProviders.bedrock, [.schema400(input: 0)]), device]
         case .fenced:
             return [ScriptedProvider(DemoProviders.claude, [.text("```json\n\(Self.good)\n```", .endTurn, input: 420, output: 47)]), device]
         case .invariant:
@@ -193,7 +196,7 @@ final class RouterModel: ObservableObject {
             lines.append("value: \(value.title), \(AttemptText.count(Int64(value.nights), "night")), budget \(value.budgetUSD.map { "$\($0)" } ?? "unknown")")
         }
         for attempt in result.report.attempts {
-            lines.append("attempt: \(attempt.provider) \(attempt.mode.rawValue) \(AttemptText.describe(attempt.result)) billed=\(attempt.usage.total)")
+            lines.append("attempt: \(attempt.provider) \(attempt.mode.rawValue) \(AttemptText.describe(attempt.result)) reported=\(attempt.usage.total)")
         }
         for skip in result.report.skipped { lines.append("skipped: \(skip.provider) \(AttemptText.describe(skip.reason))") }
         lines.append("wasted tokens: \(result.report.wastedTokens)")
@@ -249,7 +252,7 @@ enum AttemptText {
         case .listedTwice: "listed twice"
         case let .privacyNotAllowed(privacy): "privacy: \(privacy.rawValue) not allowed"
         case .schemaNotEnforced: "schema not enforced"
-        case let .overTokenBudget(reserved, remaining): "budget: needs \(count(reserved, "token")), \(count(remaining, "token")) left"
+        case let .overTokenBudget(reserved, remaining): "remaining budget too small: needs \(count(reserved, "token")), \(count(remaining, "token")) left"
         case let .contextTooSmall(needed, available): "context: needs \(count(needed, "token")), has \(count(available, "token"))"
         }
     }
@@ -258,7 +261,7 @@ enum AttemptText {
         switch failure {
         case .noEligibleProvider: "no eligible provider"
         case .attemptsExhausted: "attempt cap reached"
-        case .tokenBudgetExhausted: "token budget used up"
+        case .tokenBudgetExhausted: "budget too small for the next attempt"
         case .latencyBudgetExhausted: "latency budget used up"
         case .allProvidersFailed: "every provider failed"
         }
@@ -311,6 +314,10 @@ struct RouterView: View {
                 }
                 .padding()
             }
+            .onChange(of: model.scenario) { _, _ in
+                model.result = nil
+                model.errorText = nil
+            }
             .navigationTitle("GuaranteeRouter")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -338,7 +345,7 @@ struct ResultCard: View {
                         .foregroundStyle(attempt.result.isUsable ? .green : .red)
                     VStack(alignment: .leading) {
                         Text("\(index + 1). \(attempt.provider.rawValue) · \(attempt.mode.rawValue)").font(.subheadline.bold())
-                        Text("\(AttemptText.describe(attempt.result)) · billed \(AttemptText.count(attempt.usage.total, "token"))")
+                        Text("\(AttemptText.describe(attempt.result)) · \(AttemptText.count(attempt.usage.total, "token")) reported")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

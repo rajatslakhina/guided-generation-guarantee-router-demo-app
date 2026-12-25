@@ -28,6 +28,7 @@ if [ "$MODE" = local ]; then
 fi
 grep -n "XCRemoteSwiftPackageReference\|XCLocalSwiftPackageReference\|kind = \|version = \|repositoryURL\|relativePath" Demo.xcodeproj/project.pbxproj | head -8
 date -u
+xcodebuild -version
 DEVICE_TYPE="${DEVICE_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro}"
 RUNTIME="${RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}"
 UDID=$(xcrun simctl create "GR-Demo-$$" "$DEVICE_TYPE" "$RUNTIME")

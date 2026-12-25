@@ -25,10 +25,10 @@ jobs:
         with:
           persist-credentials: false
       # The README says Xcode 16.4 or later: build with Xcode 16.4 and fail if something else runs.
-      - name: Select Xcode 16
+      - name: Select Xcode 16.4
         run: |
           sudo xcode-select -s /Applications/Xcode_16.4.app
-          xcodebuild -version | head -1 | grep -q '^Xcode 16' || { xcodebuild -version; exit 1; }
+          xcodebuild -version | head -1 | grep -q '^Xcode 16\.4' || { xcodebuild -version; exit 1; }
           xcodebuild -version && swift --version
       # Proves the package resolves from its GitHub URL at the exact pinned release recorded in
       # the committed Package.resolved (which CI may not rewrite), not from a local path and not
@@ -48,6 +48,17 @@ jobs:
             -disableAutomaticPackageResolution \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log"
+      # The build must not have rewritten the committed pin, and the pinned tag must point at the
+      # revision Package.resolved records.
+      - name: Check the pin
+        run: |
+          git diff --exit-code -- Demo.xcodeproj
+          RESOLVED=Demo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["version"])' "$RESOLVED")
+          REVISION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pins"][0]["state"]["revision"])' "$RESOLVED")
+          TAG_COMMIT=$(git ls-remote https://github.com/rajatslakhina/guided-generation-guarantee-router.git "refs/tags/v$VERSION^{}" | cut -f1)
+          echo "v$VERSION -> $TAG_COMMIT, resolved $REVISION"
+          test "$TAG_COMMIT" = "$REVISION"
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
