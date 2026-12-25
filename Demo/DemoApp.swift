@@ -181,6 +181,8 @@ final class RouterModel: ObservableObject {
     let telemetry = GuidedTelemetry()
 
     func run() async {
+        // A second tap before the button disables must not start a second, overlapping run.
+        guard !running else { return }
         running = true
         errorText = nil
         defer { running = false }
@@ -262,6 +264,7 @@ enum AttemptText {
         case let .privacyNotAllowed(privacy): "privacy: \(privacy.rawValue) not allowed"
         case .schemaNotEnforced: "schema not enforced"
         case let .overTokenBudget(reserved, remaining): "remaining budget too small: needs \(count(reserved, "token")), \(count(remaining, "token")) left"
+        case let .relaxedRetryOverTokenBudget(reserved, remaining): "relaxed retry not made: needs \(count(reserved, "token")), \(count(remaining, "token")) left"
         case let .contextTooSmall(needed, available): "context: needs \(count(needed, "token")), has \(count(available, "token"))"
         }
     }
@@ -361,7 +364,7 @@ struct ResultCard: View {
                 }
             }
             if !result.report.skipped.isEmpty {
-                Text("Not called").font(.caption.bold()).foregroundStyle(.secondary)
+                Text("Calls not made").font(.caption.bold()).foregroundStyle(.secondary)
                 ForEach(Array(result.report.skipped.enumerated()), id: \.offset) { _, skip in
                     HStack(alignment: .top) {
                         Image(systemName: "forward.circle").foregroundStyle(.secondary)

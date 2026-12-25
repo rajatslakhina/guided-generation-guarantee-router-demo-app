@@ -36,7 +36,7 @@ All eight captures (seven scenarios plus the schema-miss scenario routed twice) 
 ## How to run it
 
 1. `git clone https://github.com/rajatslakhina/guided-generation-guarantee-router-demo-app.git`
-2. Open `Demo.xcodeproj` in Xcode 16.4 or later. Xcode resolves GuaranteeRouter from GitHub at the version pinned in the project.
+2. Open `Demo.xcodeproj` in Xcode 16.4 or later. Xcode resolves GuaranteeRouter from GitHub: the project requires it from 1.0.0 up to the next major version, and the committed `Package.resolved` pins v1.0.0.
 3. Select the `Demo` scheme and an iPhone Simulator (iOS 17 or later), then Build & Run.
 4. Pick a scenario from the menu and tap **Route request**. Telemetry accumulates for the life of the app.
 
@@ -45,7 +45,7 @@ To run every scenario headlessly and capture the screenshots yourself: `scripts/
 ## How it is built
 
 - `Demo/DemoApp.swift` is the whole app. It owns the value type (`TripSummary` with its invariants), both JSON Schemas, the provider manifests (sample token counts assume a system prompt, the JSON Schema and trip details, about 420 input tokens; illustrative prices of $3 / $15 per million input / output tokens for the two Claude providers and $1 / $4 for `prompt-only-json`, used only for the waste estimate), the scripted providers, and one `FeaturePolicy` per scenario. Those are the parts a real app writes; the library supplies the routing.
-- The package is a remote Swift Package reference to the library's GitHub URL, pinned to a release, with `Package.resolved` committed.
+- The package is a remote Swift Package reference to the library's GitHub URL, required from 1.0.0 up to the next major version, with `Package.resolved` committed to pin v1.0.0.
 - CI (`.github/workflows/ci.yml`) selects Xcode 16.4 on a `macos-15` runner, resolves the package from GitHub using only the committed `Package.resolved`, and builds for `generic/platform=iOS Simulator`. It does not launch a simulator.
 
 ## Verification
