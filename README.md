@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-Since 21 December 2026, Claude Opus 5.6 and Sonnet 5.6 no longer guarantee that structured output matches your schema. In what Anthropic's docs call rare cases, the Claude API answers HTTP 200 with `stop_reason: "schema_enforcement_failed"` and bills the response; on Amazon Bedrock the request, for now, returns a 400 error (or, on a stream, ends with an error) ([Troubleshooting structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/output-that-never-matches), [changelog](https://claude.com/changelog/structured-outputs-v2)). Apple, by contrast, describes guided generation on its on-device model as giving "strong guarantees that the response is in a format you expect" ([Apple docs](https://developer.apple.com/documentation/foundationmodels/generating-swift-data-structures-with-guided-generation)). An app that puts both behind one protocol needs one written-down policy for what to do when the promise breaks. The library README explains the design; this app lets you watch it.
+On 21 December 2026 Anthropic's changelog said Claude Opus 5.6 and Sonnet 5.6 use Structured Outputs v2 and "the API no longer guarantees that a response matches your schema." In what Anthropic's docs call rare cases, the Claude API answers HTTP 200 with `stop_reason: "schema_enforcement_failed"` and bills the response; on Amazon Bedrock the request, for now, returns a 400 error (or, on a stream, ends with an error) ([Troubleshooting structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting#schema-enforcement-failed), [changelog](https://claude.com/changelog/structured-outputs-v2)). Apple, by contrast, describes guided generation on its on-device model as giving "strong guarantees that the response is in a format you expect" ([Apple docs](https://developer.apple.com/documentation/foundationmodels/generating-swift-data-structures-with-guided-generation)). An app that puts both behind one protocol needs one written-down policy for what to do when the promise breaks. The library README explains the design; this app lets you watch it.
 
 ## The seven scenarios
 
@@ -17,10 +17,10 @@ Since 21 December 2026, Claude Opus 5.6 and Sonnet 5.6 no longer guarantee that 
 | Clean | Claude returns JSON matching the strict schema | `VALID` |
 | Schema miss | Claude: HTTP 200, `schema_enforcement_failed`, cut-off JSON (the rare case the docs describe) | Asks Claude again with the relaxed schema: `REPAIRED`, budget unknown |
 | Bedrock 400 | Bedrock returns HTTP 400 (the sample reports no usage for it) | Same schema miss; moves to the on-device model: `VALID` |
-| Code fence | Claude wraps good JSON in a Markdown code fence | Strips the fence: `REPAIRED` (`strippedCodeFence`) |
+| Code fence | A provider only prompted for JSON (no enforced output) wraps good JSON in a Markdown code fence | Strips the fence: `REPAIRED` (`strippedCodeFence`) |
 | Wrong value | Claude returns schema-valid JSON with 0 nights | Domain check rejects it; the on-device model answers: `VALID` |
 | Privacy | (never called) | The feature keeps prompts on the device (the default policy), so Claude is skipped before any call: `VALID` from on-device |
-| Budget | Claude's schema miss is billed 2,014 tokens | The next attempt's 1,444-token reservation no longer fits the 3,000-token budget: `FALLBACK` to the manual form |
+| Budget | Claude's schema miss is billed 2,014 tokens (a pasted itinerary made the prompt longer than the 420-token estimate) | The next attempt's 1,444-token reservation no longer fits the 986 tokens left of the 3,000-token budget: `FALLBACK` to the manual form |
 
 <p>
 <img src="Demo/Screenshots/bedrock400.png" width="200" alt="Bedrock 400 scenario: VALID from on-device after bedrock-claude's schema miss, 0 tokens reported">
@@ -44,7 +44,7 @@ To run every scenario headlessly and capture the screenshots yourself: `scripts/
 
 ## How it is built
 
-- `Demo/DemoApp.swift` is the whole app. It owns the value type (`TripSummary` with its invariants), both JSON Schemas, the provider manifests (with illustrative prices of $3 / $15 per million input / output tokens, used only for the waste estimate), the scripted providers, and one `FeaturePolicy` per scenario. Those are the parts a real app writes; the library supplies the routing.
+- `Demo/DemoApp.swift` is the whole app. It owns the value type (`TripSummary` with its invariants), both JSON Schemas, the provider manifests (sample token counts assume a system prompt, the JSON Schema and trip details, about 420 input tokens; illustrative prices of $3 / $15 per million input / output tokens, used only for the waste estimate), the scripted providers, and one `FeaturePolicy` per scenario. Those are the parts a real app writes; the library supplies the routing.
 - The package is a remote Swift Package reference to the library's GitHub URL, pinned to a release, with `Package.resolved` committed.
 - CI (`.github/workflows/ci.yml`) selects Xcode 16.4 on a `macos-15` runner, resolves the package from GitHub using only the committed `Package.resolved`, and builds for `generic/platform=iOS Simulator`. It does not launch a simulator.
 

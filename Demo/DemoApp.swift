@@ -43,6 +43,11 @@ enum DemoProviders {
         id: "claude-sonnet-5-6", schemaGuarantee: .bestEffort, privacy: .thirdPartyCloud,
         contextTokens: 200_000, maxOutputTokens: 2_048,
         inputMicroUSDPerMillionTokens: 3_000_000, outputMicroUSDPerMillionTokens: 15_000_000)
+    /// A provider used without enforced output (only prompted to answer in JSON).
+    static let promptOnly = ProviderManifest(
+        id: "prompt-only-json", schemaGuarantee: .bestEffort, privacy: .thirdPartyCloud,
+        contextTokens: 32_000, maxOutputTokens: 1_024,
+        inputMicroUSDPerMillionTokens: 1_000_000, outputMicroUSDPerMillionTokens: 4_000_000)
     static let bedrock = ProviderManifest(
         id: "bedrock-claude", schemaGuarantee: .bestEffort, privacy: .thirdPartyCloud,
         contextTokens: 200_000, maxOutputTokens: 2_048,
@@ -72,7 +77,7 @@ final class ScriptedProvider: GuidedProvider, @unchecked Sendable {
         case nil:
             throw ProviderError.unavailable
         case let .schema400(input):
-            throw ProviderError.schemaRejected(usage: TokenUsage(input: input, output: 0))
+            throw ProviderError.responseDidNotMatchSchema(usage: TokenUsage(input: input, output: 0))
         case let .text(text, stop, input, output):
             return ProviderResponse(text: text, stopReason: stop, usage: TokenUsage(input: input, output: output))
         }
@@ -103,13 +108,15 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         case .clean: "Claude returns JSON that matches the strict schema."
         case .schemaMiss: "In what Anthropic calls rare cases, Claude answers HTTP 200 with stop_reason schema_enforcement_failed and cut-off JSON. The router asks again with the relaxed schema; the budget comes back null, shown as unknown."
         case .bedrock400: "On Bedrock, a request that cannot match the schema returns HTTP 400 (for now, per Anthropic's changelog). Same schema miss to the router; it moves to the on-device model. The sample reports no usage for the 400."
-        case .fenced: "Claude wraps good JSON in a Markdown code fence. The router strips the fence and says so."
+        case .fenced: "A provider that is only prompted for JSON (no enforced output) wraps good JSON in a Markdown code fence. The router strips the fence and says so."
         case .invariant: "Claude returns JSON that matches the schema but has 0 nights. The domain check rejects it; the on-device model answers."
         case .privacy: "This feature keeps prompts on the device (the default policy), so Claude is skipped before any call."
-        case .budget: "Claude's schema miss is billed 2,014 tokens (the prompt was longer than the 420-token estimate), so the next attempt's 1,444-token reservation no longer fits the 3,000-token budget. The app shows its manual form."
+        case .budget: "Claude's schema miss is billed 2,014 tokens (a pasted itinerary made the prompt longer than the 420-token estimate), so the next attempt's 1,444-token reservation no longer fits the 986 tokens left of the 3,000-token budget. The app shows its manual form."
         }
     }
 
+    // Sample token counts assume a system prompt, the JSON Schema and the trip details on top of
+    // the one-line request shown in the app: about 420 input tokens.
     private static let good = #"{"title":"Lisbon long weekend","nights":3,"budgetUSD":900}"#
     private static let cut = #"{"title":"Lisbon long weekend","nights":3,"budg"#
 
@@ -126,7 +133,7 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
         case .bedrock400:
             return [ScriptedProvider(DemoProviders.bedrock, [.schema400(input: 0)]), device]
         case .fenced:
-            return [ScriptedProvider(DemoProviders.claude, [.text("```json\n\(Self.good)\n```", .endTurn, input: 420, output: 47)]), device]
+            return [ScriptedProvider(DemoProviders.promptOnly, [.text("```json\n\(Self.good)\n```", .endTurn, input: 420, output: 47)]), device]
         case .invariant:
             return [ScriptedProvider(DemoProviders.claude, [.text(#"{"title":"Lisbon long weekend","nights":0,"budgetUSD":900}"#, .endTurn, input: 420, output: 40)]), device]
         case .privacy:
@@ -142,8 +149,10 @@ enum Scenario: String, CaseIterable, Identifiable, Sendable {
     var policy: FeaturePolicy {
         let cloud: Set<PrivacyClass> = [.onDevice, .thirdPartyCloud]
         switch self {
-        case .clean, .fenced, .invariant:
+        case .clean, .invariant:
             return FeaturePolicy(name: "trip-summary", providerOrder: ["claude-sonnet-5-6", "on-device"], allowedPrivacy: cloud)
+        case .fenced:
+            return FeaturePolicy(name: "trip-summary", providerOrder: ["prompt-only-json", "on-device"], allowedPrivacy: cloud)
         case .schemaMiss:
             return FeaturePolicy(name: "trip-summary", providerOrder: ["claude-sonnet-5-6", "on-device"],
                                  allowedPrivacy: cloud, allowsRelaxedRetry: true, maxAttempts: 3)
@@ -293,6 +302,7 @@ struct RouterView: View {
                         ForEach(Scenario.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.menu)
+                    .disabled(model.running)
                     .accessibilityIdentifier("scenarioPicker")
                     Text(model.scenario.explanation).font(.callout)
                     Button {
